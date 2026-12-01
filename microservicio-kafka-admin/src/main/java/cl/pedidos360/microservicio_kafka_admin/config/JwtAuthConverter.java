@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -25,6 +26,17 @@ import org.springframework.stereotype.Component;
 public class JwtAuthConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
     private final JwtGrantedAuthoritiesConverter defaultAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
+
+    /**
+     * Modo laboratorio: si el token NO trae App Roles, se asignan ROLE_ADMIN y ROLE_USER.
+     * Con app.security.demo-roles=false (produccion) un token sin roles queda sin autoridades
+     * de rol y el RBAC (@PreAuthorize) se aplica de verdad.
+     */
+    private final boolean demoRoles;
+
+    public JwtAuthConverter(@Value("${app.security.demo-roles:true}") boolean demoRoles) {
+        this.demoRoles = demoRoles;
+    }
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -56,7 +68,7 @@ public class JwtAuthConverter implements Converter<Jwt, AbstractAuthenticationTo
                 })
                 .collect(Collectors.toList());
             authorities.addAll(roleAuthorities);
-        } else {
+        } else if (demoRoles) {
             // Si el Tenant de Azure AD no tiene App Roles configurados (entorno de pruebas/laboratorio),
             // se otorga acceso completo de demostración al usuario autenticado.
             authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));

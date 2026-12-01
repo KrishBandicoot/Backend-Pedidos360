@@ -1,6 +1,8 @@
 package cl.pedidos360.microservicio_analitica.config;
 
-import java.util.List;
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -8,32 +10,31 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Validador estricto de Audience (Zero Trust Architecture).
- * Garantiza que el token JWT fue emitido específicamente para este backend
- * y no para otro recurso dentro del mismo Tenant de Azure Entra ID.
+ * Validador de Audience (Zero Trust).
+ * Acepta el token solo si su claim 'aud' contiene alguna de las audiencias permitidas.
+ * Las audiencias se configuran en application.yml / variables de entorno
+ * (azure.audience y azure.additional-audiences), no estan quemadas en el codigo.
  */
 public class AudienceValidator implements OAuth2TokenValidator<Jwt> {
 
-    private final String expectedAudience;
+    private final Set<String> allowedAudiences;
     private final OAuth2Error error = new OAuth2Error(
         "invalid_token",
-        "El token no contiene la audiencia (aud) esperada para este microservicio.",
+        "El token no contiene una audiencia (aud) permitida para este microservicio.",
         null
     );
 
-    public AudienceValidator(String expectedAudience) {
-        this.expectedAudience = expectedAudience;
+    public AudienceValidator(Collection<String> allowedAudiences) {
+        this.allowedAudiences = allowedAudiences.stream()
+            .filter(a -> a != null && !a.isBlank())
+            .map(a -> a.trim().toLowerCase())
+            .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt) {
-        List<String> audience = jwt.getAudience();
-        if (audience != null && audience.stream().anyMatch(a -> 
-            a.equalsIgnoreCase(expectedAudience) ||
-            a.equalsIgnoreCase("77fa1a53-496f-49d1-97d7-bac9b72d9081") ||
-            a.equalsIgnoreCase("api://77fa1a53-496f-49d1-97d7-bac9b72d9081") ||
-            a.equalsIgnoreCase("api://pedidos360-backend")
-        )) {
+        if (jwt.getAudience() != null && jwt.getAudience().stream()
+                .anyMatch(a -> a != null && allowedAudiences.contains(a.trim().toLowerCase()))) {
             return OAuth2TokenValidatorResult.success();
         }
         return OAuth2TokenValidatorResult.failure(error);

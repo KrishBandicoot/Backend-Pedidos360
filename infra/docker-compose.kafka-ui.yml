@@ -14,7 +14,8 @@ services:
       - "8090:8080"      # 8090 para no chocar con el backend (8081) ni otros servicios
     environment:
       KAFKA_CLUSTERS_0_NAME: pedidos360-local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:29092,kafka-2:29092
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:29092,kafka-2:29092,kafka-3:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper-1:2181,zookeeper-2:2181,zookeeper-3:2181
     networks:
       - kafka_net
 

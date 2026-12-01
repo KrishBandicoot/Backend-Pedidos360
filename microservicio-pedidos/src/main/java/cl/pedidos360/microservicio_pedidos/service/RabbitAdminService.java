@@ -95,6 +95,21 @@ public class RabbitAdminService {
         log.info("✅ Exchange creado: {} (type={}, durable={})", name, type, durable);
     }
 
+    /**
+     * Elimina un exchange del broker.
+     *
+     * @return true si el exchange fue eliminado (o ya no existia), false si el broker no lo elimino.
+     */
+    public boolean deleteExchange(String name) {
+        boolean deleted = rabbitAdmin.deleteExchange(name);
+        if (deleted) {
+            log.info("🗑️ Exchange eliminado: {}", name);
+        } else {
+            log.warn("⚠ Exchange no encontrado para eliminar: {}", name);
+        }
+        return deleted;
+    }
+
     // ======================== BINDINGS ========================
 
     /**

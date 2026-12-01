@@ -13,7 +13,7 @@ spring:
 
   # ======================== KAFKA (cliente administrador) ========================
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
     admin:
       properties:
         request.timeout.ms: 15000
@@ -29,29 +29,29 @@ kafka-admin:
     # Eventos de pedidos. Retencion 7 dias; borrado por tiempo.
     - name: pedidos.eventos
       partitions: 3
-      replication-factor: 2
+      replication-factor: 3
       configs:
         cleanup.policy: delete
         retention.ms: "604800000"
-        min.insync.replicas: "1"
+        min.insync.replicas: "2"
     # Metricas por cliente. Compactado: se conserva la ultima por key (cliente); ademas 30 dias.
     - name: pedidos.analitica
       partitions: 3
-      replication-factor: 2
+      replication-factor: 3
       configs:
         cleanup.policy: compact,delete
         retention.ms: "2592000000"
-        min.insync.replicas: "1"
+        min.insync.replicas: "2"
     # Dead letter topics: pocos datos, retencion larga (14 dias) para poder investigar.
     - name: pedidos.eventos.DLT
       partitions: 1
-      replication-factor: 2
+      replication-factor: 3
       configs:
         cleanup.policy: delete
         retention.ms: "1209600000"
     - name: pedidos.analitica.DLT
       partitions: 1
-      replication-factor: 2
+      replication-factor: 3
       configs:
         cleanup.policy: delete
         retention.ms: "1209600000"
@@ -59,6 +59,7 @@ kafka-admin:
 azure:
   tenant-id: ${AZURE_TENANT_ID:092500a8-a2b9-4d48-8ac2-1241d08e37c1}
   audience: ${AZURE_AUDIENCE:api://pedidos360-backend}
+  additional-audiences: ${AZURE_ADDITIONAL_AUDIENCES:77fa1a53-496f-49d1-97d7-bac9b72d9081,api://77fa1a53-496f-49d1-97d7-bac9b72d9081}
   cors:
     allowed-origins:
       - "http://localhost:4200"
@@ -79,3 +80,8 @@ logging:
     root: INFO
     cl.pedidos360: DEBUG
     org.apache.kafka: WARN
+
+# true = sin App Roles en el token se asignan ROLE_ADMIN/ROLE_USER (solo laboratorio)
+app:
+  security:
+    demo-roles: ${APP_DEMO_ROLES:true}

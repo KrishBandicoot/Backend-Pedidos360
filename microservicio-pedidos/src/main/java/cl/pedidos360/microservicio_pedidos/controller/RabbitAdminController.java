@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +32,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/rabbitmq/admin")
+@PreAuthorize("hasRole('ADMIN')")
 public class RabbitAdminController {
 
     private static final Logger log = LoggerFactory.getLogger(RabbitAdminController.class);
@@ -110,6 +112,29 @@ public class RabbitAdminController {
                         "exchange", dto.getName(),
                         "type", dto.getType()
                 ));
+    }
+
+    /**
+     * DELETE /api/rabbitmq/admin/exchanges/{name}
+     * Elimina un exchange del broker. No permite borrar los exchanges internos (amq.*).
+     */
+    @DeleteMapping("/exchanges/{name}")
+    public ResponseEntity<Map<String, String>> eliminarExchange(@PathVariable String name) {
+        if (name.startsWith("amq.")) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "No se puede eliminar un exchange interno de RabbitMQ: " + name));
+        }
+        boolean deleted = rabbitAdminService.deleteExchange(name);
+        if (deleted) {
+            return ResponseEntity.ok(Map.of(
+                    "message", "Exchange eliminado exitosamente",
+                    "exchange", name
+            ));
+        }
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "Exchange no encontrado: " + name));
     }
 
     // ======================== BINDINGS ========================

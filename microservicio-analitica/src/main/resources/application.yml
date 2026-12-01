@@ -13,7 +13,7 @@ spring:
 
   # ======================== KAFKA ========================
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -48,6 +48,7 @@ spring:
 azure:
   tenant-id: ${AZURE_TENANT_ID:092500a8-a2b9-4d48-8ac2-1241d08e37c1}
   audience: ${AZURE_AUDIENCE:api://pedidos360-backend}
+  additional-audiences: ${AZURE_ADDITIONAL_AUDIENCES:77fa1a53-496f-49d1-97d7-bac9b72d9081,api://77fa1a53-496f-49d1-97d7-bac9b72d9081}
   cors:
     allowed-origins:
       - "http://localhost:4200"
@@ -68,3 +69,8 @@ logging:
     root: INFO
     cl.pedidos360: DEBUG
     org.apache.kafka: WARN
+
+# true = sin App Roles en el token se asignan ROLE_ADMIN/ROLE_USER (solo laboratorio)
+app:
+  security:
+    demo-roles: ${APP_DEMO_ROLES:true}
